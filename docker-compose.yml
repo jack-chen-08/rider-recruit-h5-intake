@@ -1,0 +1,20 @@
+# 一条命令启动：docker compose up -d
+# H5 -> http://localhost:5173    mock -> http://localhost:8000/health
+services:
+  mock:
+    build: ./mocks
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  h5:
+    build: ./h5
+    ports:
+      - "5173:80"
+    depends_on:
+      mock:
+        condition: service_healthy
