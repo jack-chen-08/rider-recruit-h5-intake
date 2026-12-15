@@ -42,6 +42,7 @@ export default function Chat() {
   const [initError, setInitError] = useState(false)
   const [phoneMask, setPhoneMask] = useState<string | null>(lsGet(K.phoneMask))
   const [notice, setNotice] = useState('')
+  const [voiceNote, setVoiceNote] = useState('')
   const sidRef = useRef<string | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const sentTexts = useRef(new Map<string, string>())
@@ -155,6 +156,45 @@ export default function Chat() {
     await sendText(sidRef.current, scrubPhones(text))
   }
 
+  /** 语音输入：浏览器支持 Web Speech 就转文字填进输入框；不支持/失败回退为文字输入，不阻断。 */
+  const startVoice = () => {
+    type Rec = {
+      lang: string
+      interimResults: boolean
+      maxAlternatives: number
+      onresult: (e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void
+      onerror: () => void
+      onend: () => void
+      start: () => void
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => Rec
+      webkitSpeechRecognition?: new () => Rec
+    }
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition
+    if (!SR) {
+      setVoiceNote('当前环境不支持语音识别，已回退为文字输入，请直接在输入框里打字。')
+      return
+    }
+    try {
+      const rec = new SR()
+      rec.lang = 'zh-CN'
+      rec.interimResults = false
+      rec.maxAlternatives = 1
+      rec.onresult = (e) => {
+        const text = e.results?.[0]?.[0]?.transcript ?? ''
+        if (text) setInput((prev) => (prev ? `${prev} ${text}` : text))
+        setVoiceNote('语音已转文字，请确认后点「发送」。')
+      }
+      rec.onerror = () => setVoiceNote('语音识别失败，已回退为文字输入，请在输入框里打字。')
+      rec.onend = () => undefined
+      rec.start()
+      setVoiceNote('正在听…请说话（识别结果会填进输入框）。')
+    } catch {
+      setVoiceNote('语音识别不可用，已回退为文字输入，请在输入框里打字。')
+    }
+  }
+
   const done = progress.done >= progress.total && progress.total > 0
 
   return (
@@ -245,10 +285,24 @@ export default function Chat() {
             data-testid="chat-input"
             aria-label="输入回答"
           />
+          <button
+            type="button"
+            className="btn"
+            onClick={startVoice}
+            data-testid="chat-voice"
+            aria-label="语音输入"
+          >
+            🎤 语音
+          </button>
           <button type="button" className="btn" onClick={() => void submit(input)} data-testid="chat-send">
             发送
           </button>
         </div>
+        {voiceNote ? (
+          <p className="hint" data-testid="chat-voice-note">
+            {voiceNote}
+          </p>
+        ) : null}
       </div>
     </div>
   )

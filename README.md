@@ -1,7 +1,7 @@
 # 骑手招聘信息收集 · 任务 2/5：求职者端 H5
 
 可运行成果仓库。**不是方案文档**：`docker compose up` 一条命令起 H5 + mock 服务，手机浏览器走完
-「渠道入口 → 同意 → 7 项报名 → 政策问答 → 选站点 → 预约 → 结果页」，`npm run e2e` 一条命令 12 条用例全绿。
+「渠道入口 → 同意 → 7 项报名 → 政策问答 → 选站点 → 预约 → 结果页」，`npm run e2e` 一条命令 16 条用例全绿。
 
 - 需求来源：ClawHunt 工单 1807「[客户代发] 骑手招聘 Agent 化信息收集平台 · 任务 2/5」
 - 接口契约：题面「共用接口契约 v1」，本仓只实现其中的 4 个端点，不自造接口
@@ -47,7 +47,8 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 |---|---|---|
 | 1 | `curl -s localhost:8000/health` | `{"status":"ok",...}` |
 | 2 | `curl -s localhost:5173 \| head -c 60` | HTML（含 `<div id="root">`） |
-| 3 | `npm run e2e` | `12 passed`，见 `docs/run/AC7.log` |
+| 3 | `npm run e2e` | `16 passed`，见 `docs/run/AC7.log` |
+| 4 | `python3 -m pytest tests/test_contract.py -q` | `14 passed`（契约测试） |
 
 ## 四、验收标准对照（AC0–AC7 逐条）
 
@@ -60,9 +61,9 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 | AC4 | 自助四项可用；撤回授权后清空本地缓存与会话 | `h5/src/screens/Me.tsx`、`h5/src/lib/storage.ts:purgeAllStorage` | `e2e/privacy.spec.ts:20`、`:44` | 四处存储读为空 |
 | AC5 | 375/390/414 无错位；字体 150% 不溢出（附截图） | `h5/src/styles.css`、`e2e/responsive.spec.ts:11` | `npm run e2e` + `docs/evidence/` | `19 张`截图 |
 | AC6 | 断网 10 秒恢复，会话与进度不丢失 | `h5/src/lib/queue.ts`、`h5/src/lib/db.ts` | `e2e/responsive.spec.ts:42` | 进度不丢、session 不变 |
-| AC7 | 关键流程有 E2E，一条命令全绿；附验证记录 | `e2e/*.spec.ts`、`playwright.config.ts` | `npm run e2e` | `12 passed` |
+| AC7 | 关键流程有 E2E，一条命令全绿；附验证记录 | `e2e/*.spec.ts`、`playwright.config.ts` | `npm run e2e` | `16 passed` |
 
-## 五、E2E 用例清单（12 条，`npm run e2e`）
+## 五、E2E 用例清单（16 条，`npm run e2e`）
 
 | # | 用例 | 文件:行 |
 |---|---|---|
@@ -78,8 +79,12 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 | 10 | 撤回后四处存储清空 | `e2e/privacy.spec.ts:44` |
 | 11 | 三视口无横向溢出 + 字体 150% 不溢出 | `e2e/responsive.spec.ts:11` |
 | 12 | 断网十秒恢复进度不丢 | `e2e/responsive.spec.ts:42` |
+| 13 | 结果页四件套：导航 / 到站须知 / 站长虚拟号 / 改约·取消 | `e2e/result.spec.ts:23` |
+| 14 | 语音不可用回退文字输入，不阻断对话 | `e2e/result.spec.ts:52` |
+| 15 | 错误体为 `{code,message}`（非 `detail`） | `e2e/result.spec.ts:72` |
+| 16 | OpenAPI 文档可访问且含 5 条 path | `e2e/result.spec.ts:87` |
 
-复跑记录：`docs/run/AC7.log`（命令 + 完整输出 + `12 passed`）。
+复跑记录：`docs/run/AC7.log`（命令 + 完整输出 + `16 passed (34.0s)`）。
 
 ## 六、截图清单（19 张，`docs/evidence/`）
 
@@ -111,10 +116,10 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 
 | 端点 | 用途 | 本仓位置 |
 |---|---|---|
-| `POST /api/v1/agent/sessions` | 建会话 | `mocks/main.py:236` |
-| `POST /api/v1/agent/sessions/{id}/messages` | 对话（`client_msg_id` 幂等去重） | `mocks/main.py:255` |
-| `POST /api/v1/vault/tokenize` | 手机号换 token | `mocks/main.py:315` |
-| `POST /api/v1/vault/detokenize` | 人工侧取真值（写审计） | `mocks/main.py:325` |
+| `POST /api/v1/agent/sessions` | 建会话 | `mocks/main.py:262` |
+| `POST /api/v1/agent/sessions/{id}/messages` | 对话（`client_msg_id` 幂等去重） | `mocks/main.py:281` |
+| `POST /api/v1/vault/tokenize` | 手机号换 token | `mocks/main.py:342` |
+| `POST /api/v1/vault/detokenize` | 人工侧取真值（写审计） | `mocks/main.py:352` |
 
 刻意避开两处常见擅自扩展：**不新增** `GET /agent/sessions/{id}`（会话状态本地持久化）、
 **不新增** `GET /consent/version`（版本内置常量 `v1.0-2026-12`，随 candidate 回传）。
@@ -131,13 +136,42 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 `PolicyCard`、`SiteCard`、`SlotPicker`、`Modal`、`Banner`、`SectionCard`、`PhoneBind`（共 12 个文件，
 UI 框架零依赖）。
 
-## 十一、许可
+## 十一、OpenAPI 文档与契约测试
+
+| 文件 | 内容 | 怎么验 |
+|---|---|---|
+| `docs/openapi.json` | OpenAPI 3.1.0，由 FastAPI `app.openapi()` 导出（与实现同源，不手写） | `curl -s localhost:8000/openapi.json` 对比 |
+| `tests/test_contract.py` | 14 条契约测试：5 端点存在 / 7 字段收满 / 幂等 / 预约 action / 3 个错误码 / 校验错误 / vault 只回掩码 / 手机号不入对话 / 文档同源 | `python3 -m pytest tests/test_contract.py -q` → `14 passed` |
+
+**错误体统一为 `{code, message}`**（题面契约 v1），不再是 FastAPI 默认 `{"detail": ...}`：
+
+| HTTP | code | 触发 |
+|---|---|---|
+| 404 | `session_not_found` | messages 传了不存在的 session_id |
+| 422 | `invalid_phone_format` | tokenize 手机号不是 11 位大陆号 |
+| 404 | `token_not_found` | detokenize 的 token 不存在 |
+| 422 | `validation_error` | 请求体缺字段/超长（字段名带在 message 里） |
+
+## 十二、结果页四件套与语音输入
+
+| 项 | 落点 | 说明 |
+|---|---|---|
+| 导航到站点 | `BookingSuccess.tsx` `result-nav` | 外链 OpenStreetMap 搜索（合成站点名），新窗口打开 |
+| 站长虚拟号拨打 | `result-call` | `tel:` 链接 + 掩码提示「不暴露真实号码」，演示号 `951-238-01`，仅合成数据 |
+| 改约 | `result-reschedule` | 回到 `/booking?site=<站点id>`，时段可重选 |
+| 取消预约 | `result-cancel` | 本地状态置 `cancelled`，状态徽标改「已取消」并给出提示；演示环境不真通知站点 |
+| 到站须知 | `result-arrival` | 结果页内 4 条不跳页：提前 10 分钟/证件与车辆/改约需提前 2 小时/演示声明 |
+| 语音输入 | `Chat.tsx` `chat-voice` | Web Speech API `zh-CN` 转文字填输入框；不支持或失败即提示并回退文字输入，不阻断对话 |
+
+对应 E2E：`e2e/result.spec.ts:23`（四件套）、`:52`（语音回退）。
+
+## 十三、许可
 
 依赖许可：React / Vite / TypeScript（MIT）、FastAPI / Uvicorn（MIT）、Playwright（Apache-2.0）、
 nginx（BSD）、python:3.12-slim 与 node:22-alpine 基础镜像（各自上游许可）。
 **无 GPL / AGPL 依赖。**
 
-## 十二、已知限制（不藏）
+## 十四、已知限制（不藏）
 
 1. **语音输入**用浏览器 Web Speech API，iOS Safari 支持不稳定，失败即回退文字输入；不自建 ASR。
 2. **首屏 ≤2 秒**只承诺本地指标：Lighthouse LCP ≤2.0s、构建产物 gzip 65.7KB；线上取决于 CDN 与部署（本单不含部署）。

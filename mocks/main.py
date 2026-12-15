@@ -19,8 +19,10 @@ import time
 import uuid
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "90"))
@@ -34,6 +36,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ---------------------------------------------------------------- 契约 v1 错误体 {code, message}
+ERROR_MESSAGE = {
+    "session_not_found": "session_id 不存在或已过期",
+    "invalid_phone_format": "phone 须为 11 位大陆手机号",
+    "token_not_found": "vault token 不存在",
+}
+
+
+@app.exception_handler(HTTPException)
+async def _http_exc(_: Request, exc: HTTPException) -> JSONResponse:
+    code = exc.detail if isinstance(exc.detail, str) else "error"
+    message = ERROR_MESSAGE.get(code, str(exc.detail))
+    return JSONResponse(status_code=exc.status_code, content={"code": code, "message": message})
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_exc(_: Request, exc: RequestValidationError) -> JSONResponse:
+    first = (exc.errors() or [{}])[0]
+    loc = ".".join(str(x) for x in first.get("loc", [])[1:]) or "body"
+    return JSONResponse(
+        status_code=422,
+        content={"code": "validation_error", "message": f"{loc}: {first.get('msg', 'invalid')}"},
+    )
 
 # ---------------------------------------------------------------- 槽位定义
 FIELD_ORDER = [
