@@ -1,9 +1,9 @@
 {
-  "name": "bid1807-h5-recruiting-repo",
+  "name": "rider-recruit-h5-intake",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ClawHunt 任务 2/5：求职者端 H5 招聘信息收集 —— 可运行成果仓库（h5 + mocks + e2e）",
+  "description": "求职者端 H5 招聘信息收集 —— 可运行成果仓库（h5 + mocks + e2e）",
   "scripts": {
     "setup": "npm --prefix h5 install",
     "dev": "npm --prefix h5 run dev",

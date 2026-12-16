@@ -61,7 +61,7 @@ export default function Entry() {
       <button type="button" className="btn" onClick={start} disabled={starting} data-testid="entry-start">
         {starting ? '准备中…' : '开始报名'}
       </button>
-      <div className="footer-note">ClawHunt 演示 · 任务 2/5 求职者端 H5</div>
+      <div className="footer-note">演示环境 · 求职者端 H5</div>
     </div>
   )
 }

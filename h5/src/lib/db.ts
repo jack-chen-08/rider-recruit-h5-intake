@@ -4,7 +4,7 @@
  * client_msg_id 即幂等键，服务端据此去重。
  */
 
-const DB_NAME = 'clawhunt_outbox'
+const DB_NAME = 'rider_intake_outbox'
 const DB_VERSION = 1
 const STORE = 'messages'
 

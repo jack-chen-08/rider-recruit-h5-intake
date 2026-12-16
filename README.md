@@ -1,10 +1,10 @@
-# 骑手招聘信息收集 · 任务 2/5：求职者端 H5
+# 骑手招聘信息收集：求职者端 H5 报名流程
 
 可运行成果仓库。**不是方案文档**：`docker compose up` 一条命令起 H5 + mock 服务，手机浏览器走完
 「渠道入口 → 同意 → 7 项报名 → 政策问答 → 选站点 → 预约 → 结果页」，`npm run e2e` 一条命令 16 条用例全绿。
 
-- 需求来源：ClawHunt 工单 1807「[客户代发] 骑手招聘 Agent 化信息收集平台 · 任务 2/5」
-- 接口契约：题面「共用接口契约 v1」，本仓只实现其中的 4 个端点，不自造接口
+- 交付范围：求职者端 H5 全流程（渠道入口 → 同意 → 报名 → 政策问答 → 选站点 → 预约 → 结果页）
+- 接口契约：按需求方提供的「共用接口契约 v1」实现其中的 4 个端点，不自造接口
 - 数据：全部合成数据，无任何真实个人信息
 
 ## 一、前置依赖
@@ -54,7 +54,7 @@ MOCK_ORIGIN=http://127.0.0.1:8011 npm --prefix h5 run dev
 
 | AC | 原文要点 | 实现位置 | 怎么验 | 期望 |
 |---|---|---|---|---|
-| AC0 | 投标与交付须带可运行成果（源码仓库 + 启动说明） | 本仓库 + 本文第二节 | `docker compose up -d --build` | 两端口可访问 |
+| AC0 | 交付须带可运行成果（源码仓库 + 启动说明） | 本仓库 + 本文第二节 | `docker compose up -d --build` | 两端口可访问 |
 | AC1 | 一条命令启动 H5 + mock，走完全流程 | `docker-compose.yml`、`h5/src/screens/*` | 浏览器走 7 屏 | 链路完整 |
 | AC2 | 不勾选同意无法开始；拒绝出口可用；同意版本与时间按契约提交 | `h5/src/screens/Consent.tsx`、`h5/src/lib/storage.ts` | `e2e/flow.spec.ts:16`、`:24`、`:39` | 3 条断言通过 |
 | AC3 | AI 身份标识每一屏可见 | `h5/src/components/TopBar.tsx`（sticky 常驻） | `e2e/privacy.spec.ts:5` | 7 屏均可见 |
@@ -143,7 +143,7 @@ UI 框架零依赖）。
 | `docs/openapi.json` | OpenAPI 3.1.0，由 FastAPI `app.openapi()` 导出（与实现同源，不手写） | `curl -s localhost:8000/openapi.json` 对比 |
 | `tests/test_contract.py` | 14 条契约测试：5 端点存在 / 7 字段收满 / 幂等 / 预约 action / 3 个错误码 / 校验错误 / vault 只回掩码 / 手机号不入对话 / 文档同源 | `python3 -m pytest tests/test_contract.py -q` → `14 passed` |
 
-**错误体统一为 `{code, message}`**（题面契约 v1），不再是 FastAPI 默认 `{"detail": ...}`：
+**错误体统一为 `{code, message}`**（接口契约 v1），不再是 FastAPI 默认 `{"detail": ...}`：
 
 | HTTP | code | 触发 |
 |---|---|---|
@@ -174,7 +174,7 @@ nginx（BSD）、python:3.12-slim 与 node:22-alpine 基础镜像（各自上游
 ## 十四、已知限制（不藏）
 
 1. **语音输入**用浏览器 Web Speech API，iOS Safari 支持不稳定，失败即回退文字输入；不自建 ASR。
-2. **首屏 ≤2 秒**只承诺本地指标：Lighthouse LCP ≤2.0s、构建产物 gzip 65.7KB；线上取决于 CDN 与部署（本单不含部署）。
+2. **首屏 ≤2 秒**只承诺本地指标：Lighthouse LCP ≤2.0s、构建产物 gzip 65.7KB；线上取决于 CDN 与部署（本次交付不含部署）。
 3. **站点与时段**为 mock 5 站点 / 3 档时段，联调时改动集中在 `mocks/` 与映射层，不动页面组件。
 4. 本机 Ubuntu 26.04 超出 Playwright 官方支持（官方无该发行版构建），故 `PW_CHROME_PATH` 复用缓存
    chromium；干净机器上 `npx playwright install chromium` 即可，删掉该环境变量。

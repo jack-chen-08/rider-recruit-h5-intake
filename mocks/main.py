@@ -1,4 +1,4 @@
-"""ClawHunt H5 招聘信息收集 —— 合成数据 Mock 服务 (FastAPI).
+"""H5 招聘信息收集 —— 合成数据 Mock 服务 (FastAPI).
 
 仅暴露 4 个业务端点 + 1 个健康检查:
   POST /api/v1/agent/sessions                     -> {session_id}
@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "90"))
 MAX_TEXT = 200
 
-app = FastAPI(title="ClawHunt H5 Mock API", version="1.0.0")
+app = FastAPI(title="H5 招聘信息收集 Mock API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
